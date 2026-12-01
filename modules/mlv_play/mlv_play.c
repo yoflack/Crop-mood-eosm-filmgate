@@ -3253,6 +3253,10 @@ static unsigned int mlv_play_keypress_cbr(unsigned int key)
         {
             case MODULE_KEY_PLAY:
             {
+                /* H.264 proxy ON: leave PLAY to Canon, which shows the .MOV in real time */
+                if (get_config_var("raw.h264.proxy"))
+                    return 1;
+
                 /* Canon handles the PLAY key itself and enters playback the normal way; the
                  * player then takes over the screen.  Requesting playback mode from Live View
                  * (SetGUIRequestMode) instead cost the camera a further task slot: with the
