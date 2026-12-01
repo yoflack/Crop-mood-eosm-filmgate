@@ -1849,7 +1849,8 @@ static inline int use_h264_proxy()
         return 0;
     }
 
-    if (lv_dispsize == 5)
+    /* EXPERIMENTAL: the EOS M crop presets run in x5, so allow it there */
+    if (lv_dispsize == 5 && !cam_eos_m)
     {
         return 0;
     }
@@ -4228,9 +4229,20 @@ void raw_video_rec_task(uint32_t thread)
             ASSERT(!RECORDING_H264);
             movie_start();
 
-            /* wait until our buffers are reallocated */
-            while (shoot_mem_suite == 0 && srm_mem_suite == 0)
+            if (!RECORDING_H264)
             {
+                NotifyBox(5000, "H.264 proxy did not start");
+                goto cleanup;
+            }
+
+            /* wait until our buffers are reallocated (give up after 10 s) */
+            for (int i = 0; shoot_mem_suite == 0 && srm_mem_suite == 0; i++)
+            {
+                if (i >= 100)
+                {
+                    NotifyBox(5000, "H.264 proxy: no memory");
+                    goto cleanup;
+                }
                 msleep(100);
             }
         }
@@ -4839,7 +4851,7 @@ cleanup:
         /* re-enable powersaving  */
         powersave_permit();
 
-        if (use_h264_proxy() && RECORDING_H264 &&
+        if (h264_proxy_menu && RECORDING_H264 &&
             get_current_dialog_handler() != &ErrCardForLVApp_handler)
         {
             /* stop H.264 recording */
@@ -4979,6 +4991,27 @@ static struct menu_entry slim_kill_gd_menu[] =
     },
 };
 
+
+/* EOS M slim: experimental H.264 proxy switch on the Movie page. */
+static MENU_UPDATE_FUNC(slim_h264_proxy_update)
+{
+    if (h264_proxy_menu && raw_info.width > 2080)
+        MENU_SET_VALUE("ON (too wide)");
+}
+
+static struct menu_entry slim_h264_proxy_menu[] =
+{
+    {
+        .name      = "H.264 Proxy",
+        .priv      = &h264_proxy_menu,
+        .update    = slim_h264_proxy_update,
+        .max       = 1,
+        .choices   = CHOICES("OFF", "ON"),
+        .edit_mode = EM_INLINE_ADJUST,
+        .icon_type = IT_DICE,
+        .help      = "EXPERIMENTAL: record H.264 together with RAW.",
+    },
+};
 
 static struct menu_entry raw_video_menu[] =
 {
@@ -5658,6 +5691,7 @@ static unsigned int raw_rec_init()
         if (small_hacks > 2)
             small_hacks = 2;
         menu_add("Settings", slim_small_hacks_menu, COUNT(slim_small_hacks_menu));
+        menu_add("Movie", slim_h264_proxy_menu, COUNT(slim_h264_proxy_menu));
         menu_add("Movie", slim_kill_gd_menu, COUNT(slim_kill_gd_menu));
     }
 
