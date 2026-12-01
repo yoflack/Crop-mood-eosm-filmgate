@@ -1429,10 +1429,64 @@ static struct menu_entry fps_menu[] = {
     #endif
 };
 
+#if defined(CONFIG_SLIM_MENUS) && defined(FEATURE_FPS_OVERRIDE)
+/* One-row FPS override for the slim Movie page: OFF / 18 / 15 / 12 / 10 / 8 fps.
+ * The numbers are positions in fps_values_x1000. */
+static const int slim_low_fps_index[] = { 26, 23, 20, 18, 16 };
+
+static MENU_SELECT_FUNC(slim_low_fps_select)
+{
+    if (RECORDING) return;
+
+    int pos = 0; /* 0 = OFF */
+    for (int i = 0; i < COUNT(slim_low_fps_index); i++)
+        if (fps_override && fps_override_index == slim_low_fps_index[i])
+            pos = i + 1;
+
+    pos = MOD(pos + (delta < 0 ? -1 : 1), COUNT(slim_low_fps_index) + 1);
+
+    if (pos)
+    {
+        fps_override_index = slim_low_fps_index[pos - 1];
+        fps_criteria = 0; /* Low light */
+        desired_fps_timer_a_offset = 0;
+        desired_fps_timer_b_offset = 0;
+    }
+    fps_override = (pos != 0);
+    fps_needs_updating = 1;
+}
+
+static MENU_UPDATE_FUNC(slim_low_fps_update)
+{
+    if (fps_override)
+    {
+        int f = fps_values_x1000[fps_override_index];
+        MENU_SET_VALUE("%d fps", (f + 500) / 1000);
+    }
+    else MENU_SET_VALUE("OFF");
+}
+
+static struct menu_entry slim_low_fps_menu[] = {
+    {
+        .name       = "Low FPS",
+        .priv       = &fps_override,
+        .max        = 1,
+        .select     = slim_low_fps_select,
+        .update     = slim_low_fps_update,
+        .icon_type  = IT_DICE,
+        .edit_mode  = EM_INLINE_ADJUST,
+        .depends_on = DEP_LIVEVIEW | DEP_MOVIE_MODE,
+        .help       = "Lower FPS for slow shutter speeds. Disables sound recording.",
+    },
+};
+#endif
+
 static void fps_init()
 {
 #ifndef CONFIG_SLIM_MENUS
     menu_add( "Movie", fps_menu, COUNT(fps_menu) );
+#elif defined(FEATURE_FPS_OVERRIDE)
+    menu_add( "Movie", slim_low_fps_menu, COUNT(slim_low_fps_menu) );
 #endif
 }
 

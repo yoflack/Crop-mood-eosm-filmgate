@@ -31,6 +31,7 @@ static struct menu_entry movie_menu_raw_toggle[] =
     { .name = "Preset",               .placeholder = 1 },
     { .name = "Resolution",           .placeholder = 1 },
     { .name = "Frame Rate",           .placeholder = 1 },
+    { .name = "Low FPS",              .placeholder = 1 },
     { .name = "Bit Depth",            .placeholder = 1 },
     { .name = "Sound Recording",      .placeholder = 1 },
     { .name = "Timecode In",          .placeholder = 1 },
